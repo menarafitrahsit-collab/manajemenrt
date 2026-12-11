@@ -190,15 +190,30 @@ function tambah(s){var r={id:Date.now()},ok=1,E=ENT[s],ex=null,z;
  if(!ok){$("msgf").textContent="Lengkapi nama dan nominal dengan benar.";return}
  put(E,r)}
 function vRencana(){var h=sum(hi().slice(0,7)),o="",s=sub,i;
- var seg='<div class="seg">'+SUB.map(function(x){return'<button class="'+(x===s?"on":"")+'" onclick="sub=\''+x+'\';draw()">'+x+'</button>'}).join("")+'</div>';
+ var seg='<div class="seg">'+SUB.map(function(x){return'<button class="'+(x===s?"on":"")+'" onclick="sub=\''+x+'\';EU=null;draw()">'+x+'</button>'}).join("")+'</div>';
  var L=S[ENT[s]];
  if(s==="Anggaran")o=L.map(function(a){var u=h.per[a.kategori]||0,p=u/(a.batas||1);return'<div class="item"><div class="top"><b>'+esc(a.kategori)+'</b><span>'+rp(u)+' / '+rp(a.batas)+'</span></div><div class="bar '+(p>=1?"o":p>=.8?"w":"")+'"><i style="width:'+Math.min(100,p*100)+'%"></i></div><div class="mute">Sisa '+rp(a.batas-u)+' bulan ini</div><div class="act"><button class="d" onclick="del(\'Anggaran\','+a.id+')">Hapus</button></div></div>'}).join("");
  if(s==="Tabungan")o=L.map(function(t){var p=t.terkumpul/(t.target||1);return'<div class="item"><div class="top"><b>'+esc(t.nama)+'</b><span>'+rp(t.terkumpul)+' / '+rp(t.target)+'</span></div><div class="bar"><i style="width:'+Math.min(100,p*100)+'%"></i></div><div class="mute">'+Math.round(p*100)+'% tercapai'+(t.tenggat?" · tenggat "+tg(t.tenggat):"")+'</div><div class="act"><button onclick="setor('+t.id+')">Setor</button><button class="d" onclick="del(\'Target\','+t.id+')">Hapus</button></div></div>'}).join("");
- if(s==="Utang")o=L.map(function(u){var lunas=u.sisa<=0;return'<div class="item"><div class="top"><b>'+esc(u.nama)+'</b><span class="'+(lunas?"in":"out")+'">'+(lunas?"Lunas":"Sisa "+rp(u.sisa))+'</span></div><div class="bar"><i style="width:'+Math.min(100,(1-u.sisa/(u.total||1))*100)+'%"></i></div><div class="mute">Cicilan '+rp(u.cicilan)+'/bulan'+(u.cicilan>0&&!lunas?" · sekitar "+Math.ceil(u.sisa/u.cicilan)+" bulan lagi":"")+'</div><div class="act">'+(lunas?"":'<button onclick="bayarUtang('+u.id+')">Bayar cicilan</button>')+'<button onclick="tambahUtang('+u.id+')">Tambah utang</button><button class="d" onclick="del(\'Utang\','+u.id+')">Hapus</button></div></div>'}).join("");
+ if(s==="Utang")o=L.map(function(u){var lunas=u.sisa<=0;return'<div class="item"><div class="top"><b>'+esc(u.nama)+'</b><span class="'+(lunas?"in":"out")+'">'+(lunas?"Lunas":"Sisa "+rp(u.sisa))+'</span></div><div class="bar"><i style="width:'+Math.min(100,(1-u.sisa/(u.total||1))*100)+'%"></i></div><div class="mute">Cicilan '+rp(u.cicilan)+'/bulan'+(u.cicilan>0&&!lunas?" · sekitar "+Math.ceil(u.sisa/u.cicilan)+" bulan lagi":"")+'</div><div class="act">'+(lunas?"":'<button onclick="bayarUtang('+u.id+')">Bayar cicilan</button>')+'<button onclick="ubahUtang('+u.id+')">Ubah</button><button onclick="tambahUtang('+u.id+')">Tambah utang</button><button class="d" onclick="del(\'Utang\','+u.id+')">Hapus</button></div></div>'}).join("");
  if(s==="Tagihan")o=L.map(function(t){var sdh=t.terakhir===hi().slice(0,7);return'<div class="item"><div class="top"><b>'+esc(t.nama)+'</b><span>'+rp(t.jumlah)+'</span></div><div class="mute">Tiap tanggal '+t.hari+' · '+esc(t.kategori)+(t.pembayar?" · "+esc(t.pembayar):"")+' · '+(sdh?"sudah dibayar bulan ini":"belum dibayar bulan ini")+'</div><div class="act">'+(sdh?"":'<button onclick="bayarTagihan('+t.id+')">Catat bayar</button>')+'<button class="d" onclick="del(\'Tagihan\','+t.id+')">Hapus</button></div></div>'}).join("");
- return seg+'<div class="card"><h2>'+s+'</h2>'+(o||'<div class="empty">Belum ada '+s.toLowerCase()+'. Tambahkan di bawah.</div>')+'</div>'+form(s)}
+ return seg+(s==="Utang"?rekapUtang():"")+'<div class="card"><h2>'+(s==="Utang"?"Daftar utang":s)+'</h2>'+(o||'<div class="empty">Belum ada '+s.toLowerCase()+'. Tambahkan di bawah.</div>')+'</div>'+(s==="Utang"&&EU?formUbahUtang():form(s))}
 function cari(e,id){return S[e].filter(function(x){return String(x.id)===String(id)})[0]}
 function setor(id){var t=cari("Target",id),n=Math.round(+prompt("Jumlah setoran ke "+t.nama+" (Rp):","")||0);if(n>0){t.terkumpul+=n;put("Target",t)}}
+var EU=null;
+function rekapUtang(){var t=0,x=0,c=0;S.Utang.forEach(function(u){t+=u.total;x+=u.sisa;if(u.sisa>0)c+=u.cicilan});var p=t?(t-x)/t*100:0;
+ return'<div class="card"><h2>Rekap utang</h2><div class="mute">Sisa utang semua kategori</div><div class="saldo out">'+rp(x)+'</div><div class="bar"><i style="width:'+p+'%"></i></div><div class="row2"><div><div class="mute">Total utang</div><b>'+rp(t)+'</b></div><div><div class="mute">Sudah dibayar</div><b class="in">'+rp(t-x)+'</b></div><div><div class="mute">Cicilan per bulan</div><b>'+rp(c)+'</b></div><div><div class="mute">Jumlah kategori</div><b>'+S.Utang.length+'</b></div></div></div>'}
+function rekapUtangTabel(){if(!S.Utang.length)return"";var x=0,r=S.Utang.map(function(u){x+=u.sisa;return"<tr><td>"+esc(u.nama)+'</td><td class="n">'+rp(u.sisa)+"</td></tr>"}).join("");
+ return'<h2 style="margin-top:14px">Sisa utang</h2><table>'+r+'<tr><td><b>Total sisa</b></td><td class="n"><b>'+rp(x)+'</b></td></tr></table>'}
+function ubahUtang(id){EU=id;draw();var e=$("eu");if(e)e.scrollIntoView()}
+function formUbahUtang(){var u=cari("Utang",EU);if(!u){EU=null;return form("Utang")}
+ function f(i,l,v){return'<label for="'+i+'">'+l+'</label><input id="'+i+'" type="number" inputmode="numeric" min="0" value="'+v+'">'}
+ return'<div class="card" id="eu"><h2>Ubah utang</h2><div class="mute">Untuk memperbaiki kesalahan input. Perubahan ini tidak membuat catatan transaksi.</div><label for="eu_n">Nama kategori</label><input id="eu_n" maxlength="60" value="'+esc(u.nama)+'">'+f("eu_t","Total utang (Rp)",u.total)+f("eu_s","Sisa utang (Rp)",u.sisa)+f("eu_c","Cicilan per bulan (Rp)",u.cicilan)+
+ '<button class="btn" onclick="simpanUbahUtang()">Simpan perubahan</button><button class="btn alt" onclick="EU=null;draw()">Batal</button><div class="mute" id="msgf" role="status" style="margin-top:8px"></div></div>'}
+function simpanUbahUtang(){var u=cari("Utang",EU),n=$("eu_n").value.trim(),t=Math.round(+$("eu_t").value)||0,s=Math.round(+$("eu_s").value)||0,c=Math.round(+$("eu_c").value)||0,m=$("msgf");
+ if(!n||!t){m.textContent="Isi nama dan total utang.";return}
+ if(s<0||s>t){m.textContent="Sisa utang tidak boleh melebihi total utang.";return}
+ if(S.Utang.some(function(x){return String(x.id)!==String(u.id)&&String(x.nama).toLowerCase()===n.toLowerCase()})){m.textContent="Nama kategori sudah dipakai.";return}
+ u.nama=n;u.total=t;u.sisa=s;u.cicilan=c;EU=null;put("Utang",u)}
 function tambahUtang(id){var u=cari("Utang",id),n=Math.round(+prompt("Tambahan utang pada "+u.nama+" (Rp):","")||0);if(n>0){u.total+=n;u.sisa+=n;put("Utang",u)}}
 function bayarUtang(id){var u=cari("Utang",id),n=Math.round(+prompt("Jumlah bayar untuk "+u.nama+" (Rp):",u.cicilan)||0);if(!(n>0))return;
  u.sisa=Math.max(0,u.sisa-n);put("Utang",u);put("Transaksi",{id:Date.now(),tanggal:hi(),jenis:"k",kategori:"Cicilan",jumlah:n,catatan:u.nama,pembayar:ME})}
@@ -214,7 +229,7 @@ function vLaporan(){var ym=BL,h=sum(ym),l=S.Transaksi.filter(function(t){return 
  '<h2 style="margin-top:14px">Ringkasan</h2><table><tr><td>Total pemasukan</td><td class="n">'+rp(h.m)+'</td></tr><tr><td>Total pengeluaran</td><td class="n">'+rp(h.k)+'</td></tr><tr><td><b>Saldo</b></td><td class="n"><b>'+rp(h.m-h.k)+'</b></td></tr></table>'+
  '<h2 style="margin-top:14px">Pemasukan per kategori</h2><table>'+(tb(inc)||"<tr><td>—</td></tr>")+'</table><h2 style="margin-top:14px">Pengeluaran per kategori</h2><table>'+(tb(h.per)||"<tr><td>—</td></tr>")+'</table>'+
  '<h2 style="margin-top:14px">Pengeluaran per anggota</h2><table>'+(tb(h.who)||"<tr><td>—</td></tr>")+'</table>'+
- '<h2 style="margin-top:14px">Rincian transaksi</h2><div class="scroll"><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Oleh</th><th class="n">Masuk</th><th class="n">Keluar</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">Tidak ada transaksi pada bulan ini.</div>')+'</div>'}
+ rekapUtangTabel()+'<h2 style="margin-top:14px">Rincian transaksi</h2><div class="scroll"><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Oleh</th><th class="n">Masuk</th><th class="n">Keluar</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">Tidak ada transaksi pada bulan ini.</div>')+'</div>'}
 function csv(){var r=[["Tanggal","Jenis","Kategori","Jumlah","Pembayar","Catatan"]];
  S.Transaksi.filter(function(t){return String(t.tanggal).slice(0,7)===BL}).sort(function(a,b){return a.tanggal<b.tanggal?-1:1}).forEach(function(x){r.push([x.tanggal,x.jenis==="m"?"Pemasukan":"Pengeluaran",x.kategori,x.jumlah,x.pembayar,x.catatan])});
  var s="\ufeff"+r.map(function(a){return a.map(function(v){v=String(v==null?"":v);if(/^[=+\-@]/.test(v)&&isNaN(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}).join(",")}).join("\n");
@@ -232,7 +247,7 @@ function simpanCfg(){var u=$("cu").value.trim(),t=$("ct").value.trim();
 function putus(){if(!confirm("Putuskan dari Google Sheets? Data di Sheets tetap ada."))return;U="";T="";try{localStorage.setItem(CFG,JSON.stringify({off:1}))}catch(e){}draw();st("Mode lokal.")}
 
 var V={b:vBeranda,c:vCatat,r:vRencana,l:vLaporan,s:vSetelan};
-function go(t){tab=t;if(t!=="c"){ED=null;DR=null}draw();window.scrollTo(0,0)}
+function go(t){tab=t;EU=null;if(t!=="c"){ED=null;DR=null}draw();window.scrollTo(0,0)}
 function draw(){$("app").innerHTML=V[tab]();
  $("nav").innerHTML=NAV.map(function(n){return'<button class="'+(n[0]===tab?"on":"")+'" onclick="go(\''+n[0]+'\')">'+n[1]+'</button>'}).join("")}
 if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
